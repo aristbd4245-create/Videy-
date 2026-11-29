@@ -16,11 +16,12 @@
     margin: 0 auto;
   }
 
+  /* Bagian Logo Videy */
   .logo-container {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 30px;
   }
 
   .logo-box {
@@ -45,16 +46,20 @@
     font-family: system-ui, -apple-system, sans-serif;
   }
 
-  /* Info Batch */
-  .batch-info {
-    font-family: system-ui, sans-serif;
-    font-size: 0.85rem;
-    color: #666;
-    margin-bottom: 24px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #eee;
+  /* === GIF REFERRAL (DIPERBESAR) === */
+  .ref-gif-link {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 8px;
+    text-decoration: none;
   }
-  .batch-info strong { color: #229ED9; }
+  .ref-gif {
+    height: 45px;
+    width: auto;
+    max-width: 90px;
+    object-fit: contain;
+    display: block;
+  }
 
   /* Daftar Link */
   .link-list {
@@ -77,20 +82,33 @@
     color: #888;
     font-family: system-ui, sans-serif;
     font-size: 0.9rem;
-    text-align: center;
-    padding: 20px;
   }
+
+  /* Info Batch */
+  .batch-info {
+    font-family: system-ui, sans-serif;
+    font-size: 0.85rem;
+    color: #666;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eee;
+  }
+  .batch-info strong { color: #229ED9; }
 </style>
 </head>
 <body>
 
+  <!-- LOGO VIDEY + GIF REFERRAL -->
   <div class="logo-container">
     <div class="logo-box">V</div>
     <div class="logo-text">videy</div>
+    <a href="https://beta.publishers.adsterra.com/referral/MdW1rPGKGq" rel="nofollow" target="_blank" class="ref-gif-link">
+      <img src="https://i.gifer.com/7o.gif" alt="Referral" class="ref-gif" onerror="this.parentNode.style.display='none'">
+    </a>
   </div>
 
   <div class="batch-info" id="batchInfo"></div>
-  
+
   <div class="link-list" id="linkList">
     <div class="loading">Memuat link...</div>
   </div>
@@ -133,18 +151,13 @@
     let displayVideos = [];
 
     if (targetBatch) {
-      // ✅ PERBAIKAN: Pastikan membandingkan string dengan string
-      displayVideos = sorted.filter(v => {
-        const vBatchId = Math.floor((v.createdAt || 0) / 60000).toString();
-        return vBatchId === targetBatch.toString();
-      });
+      displayVideos = sorted.filter(v => Math.floor((v.createdAt || 0) / 60000).toString() === targetBatch);
       
       if (displayVideos.length > 0) {
         const batchTime = new Date(displayVideos[0].createdAt).toLocaleString('id-ID');
-        infoEl.innerHTML = `<span>📦 Menampilkan <strong>${displayVideos.length} video</strong> (Batch: ${batchTime})</span>`;
+        infoEl.innerHTML = `<span> Menampilkan <strong>${displayVideos.length} video</strong> (Batch: ${batchTime})</span>`;
       }
     } else {
-      // Jika tidak ada ?batch=, ambil video dari batch terbaru saja
       const batches = {};
       sorted.forEach(v => {
         const bId = Math.floor((v.createdAt || 0) / 60000).toString();
@@ -156,7 +169,7 @@
       if (latestBatchId) {
         displayVideos = batches[latestBatchId];
         const batchTime = new Date(displayVideos[0].createdAt).toLocaleString('id-ID');
-        infoEl.innerHTML = `<span>📦 Menampilkan <strong>${displayVideos.length} video</strong> (Upload Terbaru: ${batchTime})</span>`;
+        infoEl.innerHTML = `<span> Menampilkan <strong>${displayVideos.length} video</strong> (Upload Terbaru: ${batchTime})</span>`;
       }
     }
 
