@@ -63,8 +63,6 @@
   .adblock-overlay button { background: #ff4757; color: #fff; border: none; padding: 12px 24px; border-radius: 10px; font-size: 0.92rem; font-weight: 700; cursor: pointer; width: 100%; transition: background 0.2s; }
   .adblock-overlay button:hover { background: #e03e4e; }
   .adblock-overlay button:disabled { background: #ccc; cursor: not-allowed; }
-  .adblock-overlay .skip-btn { background: #f0f0f0 !important; color: #111 !important; border: 1px solid #ddd !important; margin-top: 8px; font-size: 0.82rem !important; font-weight: 600 !important; padding: 10px 20px !important; }
-  .adblock-overlay .skip-btn:hover { background: #e5e5e5 !important; }
   .adblock-overlay .adblock-status { font-size: 0.75rem; margin-top: 8px; color: #888; }
 
   .adgate-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 999998; display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); overflow-y: auto; }
@@ -118,7 +116,6 @@
       </ol>
     </div>
     <button onclick="retryAdblockCheck()" id="adblockRetryBtn">Saya Sudah Matikan DNS AdBlock</button>
-    <button class="skip-btn" onclick="forceSkipAdblock()">Lewati Pemeriksaan (Video Mungkin Tidak Muncul Iklan)</button>
     <div class="adblock-status" id="adblockStatus"></div>
   </div>
 </div>
@@ -193,7 +190,7 @@
     'https://imgds.net/snaps/'
   ];
 
-  // ✅ HELPER: sort deterministik (SAMA dengan admin.html & links.html)
+  // ✅ HELPER: sort deterministik
   function sortVideosDeterministic(videos) {
     return [...videos].sort((a, b) => {
       const ta = a.createdAt || 0;
@@ -304,12 +301,6 @@
     } else {
       showAdblockOverlay();
     }
-  };
-
-  window.forceSkipAdblock = function () {
-    hideAdblockOverlay();
-    adblockDetected = false;
-    if (currentVideo) { try { renderVideoElement(currentVideo); tryPlayVideo(); } catch(e){} }
   };
 
   document.addEventListener('DOMContentLoaded', () => {
