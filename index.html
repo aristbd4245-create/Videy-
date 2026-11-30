@@ -223,12 +223,21 @@
   }
 
   // ==========================================
-  // POPUNDER (TANPA ANTI-SPAM)
+  // POPUNDER (MENGGUNAKAN SESSION STORAGE)
   // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
+  const POPUNDER_SESSION_KEY = 'popunder_loaded_session';
 
-  function loadPopunder() {
+  function loadPopunderOnce() {
     try {
+      // Cek apakah popunder sudah dimuat di sesi tab ini
+      if (sessionStorage.getItem(POPUNDER_SESSION_KEY) === '1') {
+        return; // Jika sudah, jangan dimuat lagi
+      }
+      
+      // Tandai bahwa popunder sudah dimuat di sesi ini
+      sessionStorage.setItem(POPUNDER_SESSION_KEY, '1');
+
       const s = document.createElement('script');
       s.setAttribute('data-cfasync', 'false');
       s.src = POPUNDER_SRC;
@@ -549,7 +558,7 @@
         const found = allVideos.find(v => v.id === currentId);
         if (found) {
           showPlayerView();
-          loadPopunder();
+          loadPopunderOnce(); // <-- Menggunakan Anti-Spam
           startWatch(found);
         } else {
           showListView();
@@ -625,7 +634,7 @@
     }
     currentId = id;
     showPlayerView();
-    loadPopunder();
+    loadPopunderOnce(); // <-- Menggunakan Anti-Spam
     startWatch(found);
   };
 
