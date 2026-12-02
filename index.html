@@ -208,17 +208,18 @@
   // ==========================================
   // POPUNDER ANTI-SPAM (TANPA localStorage)
   // ==========================================
+  // ✅ DIPERBAIKI:
+  // - Hapus POPUNDER_EVER_KEY (tidak blokir permanen)
+  // - Hapus popunderScheduled (tidak blokir permanen)
+  // - Hanya andalkan cooldown 25 detik via sessionStorage
+  // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
-  const POPUNDER_EVER_KEY = 'popunder_ever_shown';
   const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';
   const POPUNDER_COOLDOWN_MS = 25 * 1000;   // 25 detik cooldown
   const POPUNDER_START_DELAY_MS = 3000;     // delay 3 detik
 
-  let popunderScheduled = false;
-
   function canLoadPopunder() {
     try {
-      if (sessionStorage.getItem(POPUNDER_EVER_KEY) === '1') return false;
       const last = parseInt(sessionStorage.getItem(POPUNDER_LAST_TS_KEY) || '0', 10);
       if (last && (Date.now() - last) < POPUNDER_COOLDOWN_MS) return false;
       return true;
@@ -228,13 +229,15 @@
   }
 
   function loadPopunderOnce() {
-    if (popunderScheduled) return;
     if (!canLoadPopunder()) return;
-    popunderScheduled = true;
+
+    // ✅ Set timestamp SEGERA agar cooldown berlaku
+    try {
+      sessionStorage.setItem(POPUNDER_LAST_TS_KEY, String(Date.now()));
+    } catch (e) {}
+
     setTimeout(() => {
       try {
-        sessionStorage.setItem(POPUNDER_EVER_KEY, '1');
-        sessionStorage.setItem(POPUNDER_LAST_TS_KEY, String(Date.now()));
         const s = document.createElement('script');
         s.setAttribute('data-cfasync', 'false');
         s.src = POPUNDER_SRC;
@@ -339,7 +342,7 @@
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
   const ADGATE_DURATION = 5;          // ✅ Gate hitung mundur = 5 detik
-  const WATCH_VIDEO_DURATION = 16;    // ✅ Waktu sebelum gate muncul lagi = 16 detik (TIDAK diubah)
+  const WATCH_VIDEO_DURATION = 16;    // ✅ Waktu sebelum gate muncul lagi = 16 detik
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
   let adgateTimer = null;
@@ -434,7 +437,6 @@
 
   function startWatchTimer() {
     if (watchVideoTimer) clearTimeout(watchVideoTimer);
-    // ✅ Setelah 16 detik menonton video, gate muncul lagi
     watchVideoTimer = setTimeout(() => {
       if (currentVideo) {
         showAdGate();
