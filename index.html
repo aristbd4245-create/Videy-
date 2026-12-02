@@ -17,8 +17,20 @@
   .upload-btn { background: #111; color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; border: none; }
   .upload-btn:hover { background: #333; }
 
-  .ref-gif-link { display: inline-flex; align-items: center; margin: 0 8px; text-decoration: none; }
-  .ref-gif { height: 45px; width: auto; max-width: 90px; object-fit: contain; display: block; }
+  /* === GIF REFERRAL (DIPERBESAR) === */
+  .ref-gif-link {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 8px;
+    text-decoration: none;
+  }
+  .ref-gif {
+    height: 45px;
+    width: auto;
+    max-width: 90px;
+    object-fit: contain;
+    display: block;
+  }
 
   .main-container { max-width: 100%; margin: 0 auto; padding: 0; }
 
@@ -83,6 +95,9 @@
   .adgate-btn.continue:hover { background: #43a047; }
   .adgate-btn.continue.show { display: block; }
   .adgate-countdown { font-size: 0.8rem; color: #888; margin-top: 10px; min-height: 20px; }
+  .adgate-cooldown { font-size: 0.82rem; color: #ff9800; margin: 12px 0; padding: 10px 14px; background: #fff8e1; border: 1px solid #ffe082; border-radius: 8px; line-height: 1.5; }
+  .adgate-cooldown strong { color: #e65100; }
+  .adgate-cooldown-timer { font-size: 1.4rem; font-weight: 700; color: #ff9800; display: block; margin-top: 6px; }
 
   .player-locked { position: relative; pointer-events: none; }
   .player-locked::after { content: "🔒 Tonton iklan dulu untuk memutar video"; position: absolute; inset: 0; background: rgba(0,0,0,0.75); color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; font-size: 0.9rem; font-weight: 600; z-index: 10; border-radius: 16px; }
@@ -136,6 +151,7 @@
   <div class="header-left">
     <div class="logo-box">V</div>
     <h1>VideoStream</h1>
+    <!-- GIF Referral Adsterra -->
     <a href="https://beta.publishers.adsterra.com/referral/MdW1rPGKGq" rel="nofollow" target="_blank" class="ref-gif-link">
       <img src="https://i.gifer.com/7o.gif" alt="Referral" class="ref-gif" onerror="this.parentNode.style.display='none'">
     </a>
@@ -155,6 +171,7 @@
       <div class="header-left">
         <div class="logo-box">V</div>
         <h1>videy</h1>
+        <!-- GIF Referral Adsterra -->
         <a href="https://beta.publishers.adsterra.com/referral/MdW1rPGKGq" rel="nofollow" target="_blank" class="ref-gif-link">
           <img src="https://i.gifer.com/7o.gif" alt="Referral" class="ref-gif" onerror="this.parentNode.style.display='none'">
         </a>
@@ -206,46 +223,27 @@
   }
 
   // ==========================================
-  // POPUNDER ANTI-SPAM (TANPA localStorage)
-  // ==========================================
-  // ✅ DIPERBAIKI:
-  // - Popunder dipanggil SEKALI di DOMContentLoaded (bukan di loadVideos)
-  // - Tidak dicoba dimuat ulang di setiap ganti video
-  // - Cooldown 25 detik via sessionStorage
-  // - Tidak ada flag EVER_KEY yang memblokir permanen
+  // POPUNDER (MENGGUNAKAN SESSION STORAGE)
   // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
-  const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';
-  const POPUNDER_COOLDOWN_MS = 25 * 1000;   // 25 detik cooldown
-  const POPUNDER_START_DELAY_MS = 3000;     // delay 3 detik
-
-  function canLoadPopunder() {
-    try {
-      const last = parseInt(sessionStorage.getItem(POPUNDER_LAST_TS_KEY) || '0', 10);
-      if (last && (Date.now() - last) < POPUNDER_COOLDOWN_MS) return false;
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
+  const POPUNDER_SESSION_KEY = 'popunder_loaded_session';
 
   function loadPopunderOnce() {
-    if (!canLoadPopunder()) return;
-
-    // ✅ Set timestamp SEGERA agar cooldown berlaku
     try {
-      sessionStorage.setItem(POPUNDER_LAST_TS_KEY, String(Date.now()));
-    } catch (e) {}
+      // Cek apakah popunder sudah dimuat di sesi tab ini
+      if (sessionStorage.getItem(POPUNDER_SESSION_KEY) === '1') {
+        return; // Jika sudah, jangan dimuat lagi
+      }
+      
+      // Tandai bahwa popunder sudah dimuat di sesi ini
+      sessionStorage.setItem(POPUNDER_SESSION_KEY, '1');
 
-    setTimeout(() => {
-      try {
-        const s = document.createElement('script');
-        s.setAttribute('data-cfasync', 'false');
-        s.src = POPUNDER_SRC;
-        s.async = true;
-        document.body.appendChild(s);
-      } catch (e) {}
-    }, POPUNDER_START_DELAY_MS);
+      const s = document.createElement('script');
+      s.setAttribute('data-cfasync', 'false');
+      s.src = POPUNDER_SRC;
+      s.async = true;
+      document.body.appendChild(s);
+    } catch (e) {}
   }
 
   // ==========================================
@@ -338,16 +336,16 @@
   });
 
   // ==========================================
-  // ADSTERRA + IKLAN GATE
+  // ADSTERRA + IKLAN GATE (5 Detik & 4 Detik Menonton)
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
-  const ADGATE_DURATION = 5;          // ✅ Gate hitung mundur = 5 detik (TIDAK diubah)
-  const WATCH_VIDEO_DURATION = 30;    // ✅ Jeda sebelum gate muncul lagi = 30 detik (DIUBAH dari 16)
+  const ADGATE_DURATION = 5;          // Durasi tonton iklan (5 detik)
+  const WATCH_VIDEO_DURATION = 4;     // Durasi menonton video sebelum iklan muncul lagi (4 detik)
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
   let adgateTimer = null;
-  let watchVideoTimer = null;
+  let watchVideoTimer = null; // Timer untuk hitung mundur 4 detik menonton video
   let adgateClicked = false;
 
   function injectAdsterraBanner(containerId) {
@@ -382,8 +380,9 @@
     const bannerSlot = document.getElementById('adgateBannerSlot');
     if (!overlay) return;
 
+    // Hentikan timer yang sedang berjalan
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
-    if (watchVideoTimer) { clearTimeout(watchVideoTimer); watchVideoTimer = null; }
+    if (watchVideoTimer) { clearInterval(watchVideoTimer); watchVideoTimer = null; }
 
     adgateClicked = false;
     overlay.classList.remove('hidden');
@@ -432,13 +431,17 @@
     if (wrapper) wrapper.classList.remove('player-locked');
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
     
+    // Putar video
     proceedPlay();
+
+    // Mulai timer 4 detik untuk memunculkan iklan lagi
     startWatchTimer();
   };
 
   function startWatchTimer() {
-    if (watchVideoTimer) clearTimeout(watchVideoTimer);
-    // ✅ Setelah 30 detik menonton video, gate muncul lagi
+    if (watchVideoTimer) clearInterval(watchVideoTimer);
+    
+    // Setelah 4 detik menonton video, munculkan iklan lagi
     watchVideoTimer = setTimeout(() => {
       if (currentVideo) {
         showAdGate();
@@ -521,7 +524,7 @@
         const found = allVideos.find(v => v.id === currentId);
         if (found) {
           showPlayerView();
-          // ✅ loadPopunderOnce() TIDAK dipanggil di sini
+          loadPopunderOnce(); // <-- Menggunakan Anti-Spam (Sesi)
           startWatch(found);
         } else {
           showListView();
@@ -579,57 +582,67 @@
     if (mainHeader) mainHeader.classList.add('hidden');
   }
 
+  window.goBackToList = function () {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, '', location.origin + location.pathname);
+    }
+    // Hentikan timer 4 detik jika ada
+    if (watchVideoTimer) { clearInterval(watchVideoTimer); watchVideoTimer = null; }
+    if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
+    
+    currentId = null;
+    currentVideo = null;
+    showListView();
+  };
+
+  window.openVideoPlayer = function (id) {
+    const found = allVideos.find(v => v.id === id);
+    if (!found) return;
+    if (window.history && window.history.replaceState) {
+      const newUrl = location.origin + location.pathname + '?id=' + encodeURIComponent(id);
+      window.history.replaceState({}, '', newUrl);
+    }
+    currentId = id;
+    showPlayerView();
+    loadPopunderOnce(); // <-- Menggunakan Anti-Spam (Sesi)
+    startWatch(found);
+  };
+
   function startWatch(video) {
     currentVideo = video;
-    document.title = (video.title || 'Video') + ' - VideoStream';
     showAdGate();
   }
 
   function renderVideoElement(video) {
     const wrapper = document.getElementById('playerWrapper');
-    if (!wrapper) return;
     wrapper.innerHTML = '';
-
-    const provider = getProvider(video);
     const src = video.src || extractSrc(video.embed);
-
+    const provider = getProvider(video);
     if (provider === 'direct' || isDirectVideoUrl(src)) {
-      const vid = document.createElement('video');
-      vid.src = src;
-      vid.controls = true;
-      vid.playsInline = true;
-      vid.setAttribute('playsinline', '');
-      wrapper.appendChild(vid);
+      const videoEl = document.createElement('video');
+      videoEl.src = src;
+      videoEl.controls = true;
+      videoEl.playsInline = true;
+      videoEl.setAttribute('playsinline', '');
+      videoEl.poster = video.thumb || video.splash || '';
+      wrapper.appendChild(videoEl);
     } else {
       const iframe = document.createElement('iframe');
       iframe.src = src;
       iframe.setAttribute('allowfullscreen', '');
-      iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
-      iframe.setAttribute('referrerpolicy', 'no-referrer');
+      iframe.setAttribute('scrolling', 'no');
       wrapper.appendChild(iframe);
     }
   }
 
   function tryPlayVideo() {
     const wrapper = document.getElementById('playerWrapper');
-    if (!wrapper) return;
     const vid = wrapper.querySelector('video');
     if (vid) {
-      vid.play().catch(() => {});
+      const p = vid.play();
+      if (p && p.catch) p.catch(() => {});
     }
   }
-
-  window.openVideoPlayer = function (id) {
-    const url = new URL(location.href);
-    url.searchParams.set('id', id);
-    location.href = url.toString();
-  };
-
-  window.goBackToList = function () {
-    const url = new URL(location.href);
-    url.searchParams.delete('id');
-    location.href = url.toString();
-  };
 
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"]/g, m => ({
@@ -637,16 +650,7 @@
     }[m]));
   }
 
-  window.addEventListener('beforeunload', () => {
-    if (adgateTimer) clearInterval(adgateTimer);
-    if (watchVideoTimer) clearTimeout(watchVideoTimer);
-  });
-
-  document.addEventListener('DOMContentLoaded', () => {
-    loadVideos();
-    // ✅ Popunder dipanggil SEKALI di sini (bukan di loadVideos)
-    loadPopunderOnce();
-  });
+  loadVideos();
 </script>
 </body>
 </html>
