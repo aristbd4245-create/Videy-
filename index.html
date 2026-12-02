@@ -208,7 +208,7 @@
   // ==========================================
   // POPUNDER ANTI-SPAM (TANPA localStorage)
   // ==========================================
-  // ✅ DIPERBAIKI TOTAL:
+  // ✅ DIPERBAIKI:
   // - Popunder dipanggil SEKALI di DOMContentLoaded (bukan di loadVideos)
   // - Tidak dicoba dimuat ulang di setiap ganti video
   // - Cooldown 25 detik via sessionStorage
@@ -342,8 +342,8 @@
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
-  const ADGATE_DURATION = 5;          // ✅ Gate hitung mundur = 5 detik
-  const WATCH_VIDEO_DURATION = 16;    // ✅ Waktu sebelum gate muncul lagi = 16 detik
+  const ADGATE_DURATION = 5;          // ✅ Gate hitung mundur = 5 detik (TIDAK diubah)
+  const WATCH_VIDEO_DURATION = 30;    // ✅ Jeda sebelum gate muncul lagi = 30 detik (DIUBAH dari 16)
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
   let adgateTimer = null;
@@ -438,6 +438,7 @@
 
   function startWatchTimer() {
     if (watchVideoTimer) clearTimeout(watchVideoTimer);
+    // ✅ Setelah 30 detik menonton video, gate muncul lagi
     watchVideoTimer = setTimeout(() => {
       if (currentVideo) {
         showAdGate();
@@ -520,7 +521,7 @@
         const found = allVideos.find(v => v.id === currentId);
         if (found) {
           showPlayerView();
-          // ✅ loadPopunderOnce() DIHAPUS dari sini
+          // ✅ loadPopunderOnce() TIDAK dipanggil di sini
           startWatch(found);
         } else {
           showListView();
@@ -644,7 +645,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     loadVideos();
     // ✅ Popunder dipanggil SEKALI di sini (bukan di loadVideos)
-    // Jadi tidak dicoba dimuat ulang setiap kali ganti video
     loadPopunderOnce();
   });
 </script>
