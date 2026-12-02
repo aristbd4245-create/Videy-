@@ -139,7 +139,7 @@
   <div class="adgate-box">
     <span class="adgate-icon">🎬</span>
     <h2>Tonton Iklan Dulu Yuk</h2>
-    <p id="adgateDesc">Untuk memutar video, silakan tonton iklan singkat selama <strong>4 detik</strong>.</p>
+    <p id="adgateDesc">Untuk memutar video, silakan tonton iklan singkat selama <strong>5 detik</strong>.</p>
     <div class="adgate-banner-slot" id="adgateBannerSlot"></div>
     <button class="adgate-btn" id="adgateWatchBtn" onclick="startAdGateCountdown()">▶ Tonton Iklan &amp; Buka Link</button>
     <button class="adgate-btn continue" id="adgateContinueBtn" onclick="closeAdGateAndPlay()">✅ Lanjut Nonton Video</button>
@@ -336,32 +336,17 @@
   });
 
   // ==========================================
-  // ADSTERRA + IKLAN GATE
+  // ADSTERRA + IKLAN GATE (5 Detik & 6 Detik Menonton)
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
-  const ADGATE_DURATION = 4;
-  const ADGATE_COOLDOWN = 8;
+  const ADGATE_DURATION = 5;          // Durasi tonton iklan (5 detik)
+  const WATCH_VIDEO_DURATION = 6;     // Durasi menonton video sebelum iklan muncul lagi (6 detik)
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
-  const ADGATE_LS_KEY = 'adgate_last_unlock_ts';
 
   let adgateTimer = null;
-  let adgateCooldownTimer = null;
-  let adgateUnlocked = false;
+  let watchVideoTimer = null; // Timer untuk hitung mundur 6 detik menonton video
   let adgateClicked = false;
-
-  function getLastUnlockTs() {
-    const v = localStorage.getItem(ADGATE_LS_KEY);
-    return v ? parseInt(v, 10) : 0;
-  }
-
-  function getRemainingCooldown() {
-    const last = getLastUnlockTs();
-    if (!last) return 0;
-    const elapsed = Math.floor((Date.now() - last) / 1000);
-    const remaining = ADGATE_COOLDOWN - elapsed;
-    return remaining > 0 ? remaining : 0;
-  }
 
   function injectAdsterraBanner(containerId) {
     const container = document.getElementById(containerId);
@@ -387,7 +372,6 @@
   }
 
   function showAdGate() {
-    if (adgateUnlocked) { proceedPlay(); return; }
     const overlay = document.getElementById('adgateOverlay');
     const watchBtn = document.getElementById('adgateWatchBtn');
     const contBtn = document.getElementById('adgateContinueBtn');
@@ -396,54 +380,21 @@
     const bannerSlot = document.getElementById('adgateBannerSlot');
     if (!overlay) return;
 
+    // Hentikan timer yang sedang berjalan
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
-    if (adgateCooldownTimer) { clearInterval(adgateCooldownTimer); adgateCooldownTimer = null; }
-
-    const oldCooldownEl = document.getElementById('adgateCooldownEl');
-    if (oldCooldownEl) oldCooldownEl.remove();
+    if (watchVideoTimer) { clearInterval(watchVideoTimer); watchVideoTimer = null; }
 
     adgateClicked = false;
     overlay.classList.remove('hidden');
-
-    const remaining = getRemainingCooldown();
-
-    if (remaining > 0) {
-      if (watchBtn) watchBtn.style.display = 'none';
-      if (contBtn) contBtn.classList.remove('show');
-      if (countdownEl) countdownEl.textContent = '';
-      if (bannerSlot) bannerSlot.style.display = 'none';
-      if (descEl) descEl.innerHTML = 'Anda baru saja menonton iklan. Tunggu sebentar sebelum bisa memutar video lagi.';
-      const box = overlay.querySelector('.adgate-box');
-      const cdEl = document.createElement('div');
-      cdEl.id = 'adgateCooldownEl';
-      cdEl.className = 'adgate-cooldown';
-      cdEl.innerHTML = `⏳ Cooldown aktif — tunggu <span class="adgate-cooldown-timer" id="adgateCooldownTimer">${remaining}</span> detik lagi`;
-      if (box) box.insertBefore(cdEl, countdownEl || null);
-      const cdTimerEl = document.getElementById('adgateCooldownTimer');
-      adgateCooldownTimer = setInterval(() => {
-        const r = getRemainingCooldown();
-        if (r <= 0) {
-          clearInterval(adgateCooldownTimer); adgateCooldownTimer = null;
-          if (cdEl) cdEl.remove();
-          if (watchBtn) { watchBtn.style.display = 'block'; watchBtn.disabled = false; watchBtn.textContent = '▶ Tonton Iklan & Buka Link'; }
-          if (bannerSlot) bannerSlot.style.display = 'flex';
-          if (descEl) descEl.innerHTML = 'Untuk memutar video, silakan tonton iklan singkat selama <strong>4 detik</strong>.';
-          injectAdsterraBanner('adgateBannerSlot');
-        } else {
-          if (cdTimerEl) cdTimerEl.textContent = r;
-        }
-      }, 1000);
-      const wrapper = document.getElementById('playerWrapper');
-      if (wrapper) wrapper.classList.add('player-locked');
-      return;
-    }
 
     if (watchBtn) { watchBtn.style.display = 'block'; watchBtn.disabled = false; watchBtn.textContent = '▶ Tonton Iklan & Buka Link'; }
     if (contBtn) contBtn.classList.remove('show');
     if (countdownEl) countdownEl.textContent = '';
     if (bannerSlot) bannerSlot.style.display = 'flex';
-    if (descEl) descEl.innerHTML = 'Untuk memutar video, silakan tonton iklan singkat selama <strong>4 detik</strong>.';
+    if (descEl) descEl.innerHTML = `Untuk memutar video, silakan tonton iklan singkat selama <strong>${ADGATE_DURATION} detik</strong>.`;
+
     injectAdsterraBanner('adgateBannerSlot');
+
     const wrapper = document.getElementById('playerWrapper');
     if (wrapper) wrapper.classList.add('player-locked');
   }
@@ -456,8 +407,10 @@
     const contBtn = document.getElementById('adgateContinueBtn');
     if (watchBtn) { watchBtn.disabled = true; watchBtn.textContent = '⏳ Tunggu...'; }
     try { window.open(ADGATE_AD_URL, '_blank', 'noopener'); } catch (e) {}
+    
     let remaining = ADGATE_DURATION;
     if (countdownEl) { countdownEl.style.color = '#ffb347'; countdownEl.textContent = `Iklan sedang berjalan... ${remaining} detik`; }
+    
     if (adgateTimer) clearInterval(adgateTimer);
     adgateTimer = setInterval(() => {
       remaining--;
@@ -472,16 +425,29 @@
   };
 
   window.closeAdGateAndPlay = function () {
-    adgateUnlocked = true;
-    localStorage.setItem(ADGATE_LS_KEY, String(Date.now()));
     const overlay = document.getElementById('adgateOverlay');
     if (overlay) overlay.classList.add('hidden');
     const wrapper = document.getElementById('playerWrapper');
     if (wrapper) wrapper.classList.remove('player-locked');
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
-    if (adgateCooldownTimer) { clearInterval(adgateCooldownTimer); adgateCooldownTimer = null; }
+    
+    // Putar video
     proceedPlay();
+
+    // Mulai timer 6 detik untuk memunculkan iklan lagi
+    startWatchTimer();
   };
+
+  function startWatchTimer() {
+    if (watchVideoTimer) clearInterval(watchVideoTimer);
+    
+    // Setelah 6 detik menonton video, munculkan iklan lagi
+    watchVideoTimer = setTimeout(() => {
+      if (currentVideo) {
+        showAdGate();
+      }
+    }, WATCH_VIDEO_DURATION * 1000);
+  }
 
   async function proceedPlay() {
     if (!currentVideo) return;
@@ -558,7 +524,7 @@
         const found = allVideos.find(v => v.id === currentId);
         if (found) {
           showPlayerView();
-          loadPopunderOnce(); // <-- Menggunakan Anti-Spam
+          loadPopunderOnce(); // <-- Menggunakan Anti-Spam (Sesi)
           startWatch(found);
         } else {
           showListView();
@@ -620,6 +586,10 @@
     if (window.history && window.history.replaceState) {
       window.history.replaceState({}, '', location.origin + location.pathname);
     }
+    // Hentikan timer 6 detik jika ada
+    if (watchVideoTimer) { clearInterval(watchVideoTimer); watchVideoTimer = null; }
+    if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
+    
     currentId = null;
     currentVideo = null;
     showListView();
@@ -634,13 +604,12 @@
     }
     currentId = id;
     showPlayerView();
-    loadPopunderOnce(); // <-- Menggunakan Anti-Spam
+    loadPopunderOnce(); // <-- Menggunakan Anti-Spam (Sesi)
     startWatch(found);
   };
 
   function startWatch(video) {
     currentVideo = video;
-    adgateUnlocked = false;
     showAdGate();
   }
 
