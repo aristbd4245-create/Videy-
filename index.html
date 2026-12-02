@@ -17,20 +17,8 @@
   .upload-btn { background: #111; color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; border: none; }
   .upload-btn:hover { background: #333; }
 
-  /* === GIF REFERRAL (DIPERBESAR) === */
-  .ref-gif-link {
-    display: inline-flex;
-    align-items: center;
-    margin: 0 8px;
-    text-decoration: none;
-  }
-  .ref-gif {
-    height: 45px;
-    width: auto;
-    max-width: 90px;
-    object-fit: contain;
-    display: block;
-  }
+  .ref-gif-link { display: inline-flex; align-items: center; margin: 0 8px; text-decoration: none; }
+  .ref-gif { height: 45px; width: auto; max-width: 90px; object-fit: contain; display: block; }
 
   .main-container { max-width: 100%; margin: 0 auto; padding: 0; }
 
@@ -151,7 +139,6 @@
   <div class="header-left">
     <div class="logo-box">V</div>
     <h1>VideoStream</h1>
-    <!-- GIF Referral Adsterra -->
     <a href="https://beta.publishers.adsterra.com/referral/MdW1rPGKGq" rel="nofollow" target="_blank" class="ref-gif-link">
       <img src="https://i.gifer.com/7o.gif" alt="Referral" class="ref-gif" onerror="this.parentNode.style.display='none'">
     </a>
@@ -171,7 +158,6 @@
       <div class="header-left">
         <div class="logo-box">V</div>
         <h1>videy</h1>
-        <!-- GIF Referral Adsterra -->
         <a href="https://beta.publishers.adsterra.com/referral/MdW1rPGKGq" rel="nofollow" target="_blank" class="ref-gif-link">
           <img src="https://i.gifer.com/7o.gif" alt="Referral" class="ref-gif" onerror="this.parentNode.style.display='none'">
         </a>
@@ -223,7 +209,7 @@
   }
 
   // ==========================================
-  // POPUNDER (MENGGUNAKAN SESSION STORAGE)
+  // POPUNDER (MENGGUNAKAN SESSION STORAGE - ANTI SPAM)
   // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
   const POPUNDER_SESSION_KEY = 'popunder_loaded_session';
@@ -336,16 +322,16 @@
   });
 
   // ==========================================
-  // ADSTERRA + IKLAN GATE (5 Detik & 10 Detik Menonton)
+  // ADSTERRA + IKLAN GATE
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
   const ADGATE_DURATION = 5;          // Durasi tonton iklan (5 detik)
-  const WATCH_VIDEO_DURATION = 10;    // Durasi menonton video sebelum iklan muncul lagi (10 detik)
+  const WATCH_VIDEO_DURATION = 20;    // ✅ DIUBAH: Durasi menonton video sebelum iklan muncul lagi (20 detik)
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
   let adgateTimer = null;
-  let watchVideoTimer = null; // Timer untuk hitung mundur 10 detik menonton video
+  let watchVideoTimer = null;
   let adgateClicked = false;
 
   function injectAdsterraBanner(containerId) {
@@ -380,7 +366,6 @@
     const bannerSlot = document.getElementById('adgateBannerSlot');
     if (!overlay) return;
 
-    // Hentikan timer yang sedang berjalan
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
     if (watchVideoTimer) { clearInterval(watchVideoTimer); watchVideoTimer = null; }
 
@@ -434,14 +419,14 @@
     // Putar video
     proceedPlay();
 
-    // Mulai timer 10 detik untuk memunculkan iklan lagi
+    // ✅ Mulai timer 20 detik untuk memunculkan iklan lagi
     startWatchTimer();
   };
 
   function startWatchTimer() {
     if (watchVideoTimer) clearInterval(watchVideoTimer);
     
-    // Setelah 10 detik menonton video, munculkan iklan lagi
+    // ✅ Setelah 20 detik menonton video, munculkan iklan lagi
     watchVideoTimer = setTimeout(() => {
       if (currentVideo) {
         showAdGate();
@@ -524,7 +509,7 @@
         const found = allVideos.find(v => v.id === currentId);
         if (found) {
           showPlayerView();
-          loadPopunderOnce(); // <-- Menggunakan Anti-Spam (Sesi)
+          loadPopunderOnce(); // Anti-spam: hanya sekali per sesi tab
           startWatch(found);
         } else {
           showListView();
@@ -582,67 +567,58 @@
     if (mainHeader) mainHeader.classList.add('hidden');
   }
 
-  window.goBackToList = function () {
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState({}, '', location.origin + location.pathname);
-    }
-    // Hentikan timer 10 detik jika ada
-    if (watchVideoTimer) { clearInterval(watchVideoTimer); watchVideoTimer = null; }
-    if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
-    
-    currentId = null;
-    currentVideo = null;
-    showListView();
-  };
-
-  window.openVideoPlayer = function (id) {
-    const found = allVideos.find(v => v.id === id);
-    if (!found) return;
-    if (window.history && window.history.replaceState) {
-      const newUrl = location.origin + location.pathname + '?id=' + encodeURIComponent(id);
-      window.history.replaceState({}, '', newUrl);
-    }
-    currentId = id;
-    showPlayerView();
-    loadPopunderOnce(); // <-- Menggunakan Anti-Spam (Sesi)
-    startWatch(found);
-  };
-
   function startWatch(video) {
     currentVideo = video;
+    document.title = (video.title || 'Video') + ' - VideoStream';
+    // Tampilkan ad gate dulu sebelum memutar
     showAdGate();
   }
 
   function renderVideoElement(video) {
     const wrapper = document.getElementById('playerWrapper');
+    if (!wrapper) return;
     wrapper.innerHTML = '';
-    const src = video.src || extractSrc(video.embed);
+
     const provider = getProvider(video);
+    const src = video.src || extractSrc(video.embed);
+
     if (provider === 'direct' || isDirectVideoUrl(src)) {
-      const videoEl = document.createElement('video');
-      videoEl.src = src;
-      videoEl.controls = true;
-      videoEl.playsInline = true;
-      videoEl.setAttribute('playsinline', '');
-      videoEl.poster = video.thumb || video.splash || '';
-      wrapper.appendChild(videoEl);
+      const vid = document.createElement('video');
+      vid.src = src;
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.setAttribute('playsinline', '');
+      wrapper.appendChild(vid);
     } else {
       const iframe = document.createElement('iframe');
       iframe.src = src;
       iframe.setAttribute('allowfullscreen', '');
-      iframe.setAttribute('scrolling', 'no');
+      iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
+      iframe.setAttribute('referrerpolicy', 'no-referrer');
       wrapper.appendChild(iframe);
     }
   }
 
   function tryPlayVideo() {
     const wrapper = document.getElementById('playerWrapper');
+    if (!wrapper) return;
     const vid = wrapper.querySelector('video');
     if (vid) {
-      const p = vid.play();
-      if (p && p.catch) p.catch(() => {});
+      vid.play().catch(() => {});
     }
   }
+
+  window.openVideoPlayer = function (id) {
+    const url = new URL(location.href);
+    url.searchParams.set('id', id);
+    location.href = url.toString();
+  };
+
+  window.goBackToList = function () {
+    const url = new URL(location.href);
+    url.searchParams.delete('id');
+    location.href = url.toString();
+  };
 
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"]/g, m => ({
@@ -650,7 +626,20 @@
     }[m]));
   }
 
-  loadVideos();
+  // ==========================================
+  // CLEANUP TIMER SAAT HALAMAN DITUTUP
+  // ==========================================
+  window.addEventListener('beforeunload', () => {
+    if (adgateTimer) clearInterval(adgateTimer);
+    if (watchVideoTimer) clearTimeout(watchVideoTimer);
+  });
+
+  // ==========================================
+  // INIT
+  // ==========================================
+  document.addEventListener('DOMContentLoaded', () => {
+    loadVideos();
+  });
 </script>
 </body>
 </html>
