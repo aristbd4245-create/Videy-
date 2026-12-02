@@ -124,7 +124,7 @@
   <div class="adgate-box">
     <span class="adgate-icon">🎬</span>
     <h2>Tonton Iklan Dulu Yuk</h2>
-    <p id="adgateDesc">Untuk memutar video, silakan tonton iklan singkat selama <strong>4 detik</strong>.</p>
+    <p id="adgateDesc">Untuk memutar video, silakan tonton iklan singkat selama <strong>16 detik</strong>.</p>
     <div class="adgate-banner-slot" id="adgateBannerSlot"></div>
     <button class="adgate-btn" id="adgateWatchBtn" onclick="startAdGateCountdown()">▶ Tonton Iklan &amp; Buka Link</button>
     <button class="adgate-btn continue" id="adgateContinueBtn" onclick="closeAdGateAndPlay()">✅ Lanjut Nonton Video</button>
@@ -208,48 +208,33 @@
   // ==========================================
   // POPUNDER ANTI-SPAM (TANPA localStorage)
   // ==========================================
-  // Strategi:
-  // 1. Hanya dimuat SEKALI per sesi tab (flag `popunder_ever_shown`).
-  // 2. Cooldown 25 DETIK per sesi tab (bukan 10 menit).
-  // 3. Hanya dimuat saat user BUKA VIDEO (bukan saat load daftar).
-  // 4. Tidak dimuat ulang saat ganti video di tab yang sama.
-  // 5. Delay 3 detik agar tidak "nabrak" saat user baru klik play.
-  // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
-  const POPUNDER_EVER_KEY = 'popunder_ever_shown';         // flag "pernah dimuat di sesi tab ini"
-  const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';         // timestamp terakhir dimuat
-  const POPUNDER_COOLDOWN_MS = 25 * 1000;                  // ✅ 25 DETIK cooldown per sesi tab
-  const POPUNDER_START_DELAY_MS = 3000;                    // ✅ delay 3 detik (lebih halus)
+  const POPUNDER_EVER_KEY = 'popunder_ever_shown';
+  const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';
+  const POPUNDER_COOLDOWN_MS = 25 * 1000;   // 25 detik cooldown
+  const POPUNDER_START_DELAY_MS = 3000;     // delay 3 detik
 
   let popunderScheduled = false;
 
   function canLoadPopunder() {
     try {
-      // Jika sudah pernah dimuat di sesi tab ini → skip total (paling ketat)
       if (sessionStorage.getItem(POPUNDER_EVER_KEY) === '1') return false;
-
-      // Cek cooldown berbasis waktu (25 detik)
       const last = parseInt(sessionStorage.getItem(POPUNDER_LAST_TS_KEY) || '0', 10);
       if (last && (Date.now() - last) < POPUNDER_COOLDOWN_MS) return false;
-
       return true;
     } catch (e) {
-      return false; // kalau sessionStorage diblokir, jangan load
+      return false;
     }
   }
 
   function loadPopunderOnce() {
-    if (popunderScheduled) return;      // sudah dijadwalkan di sesi ini
+    if (popunderScheduled) return;
     if (!canLoadPopunder()) return;
-
     popunderScheduled = true;
-
-    // Delay 3 detik supaya tidak "nabrak" saat user baru klik play
     setTimeout(() => {
       try {
         sessionStorage.setItem(POPUNDER_EVER_KEY, '1');
         sessionStorage.setItem(POPUNDER_LAST_TS_KEY, String(Date.now()));
-
         const s = document.createElement('script');
         s.setAttribute('data-cfasync', 'false');
         s.src = POPUNDER_SRC;
@@ -353,7 +338,7 @@
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
-  const ADGATE_DURATION = 4;          // ✅ Gate iklan "Tonton Iklan Dulu" = 4 detik
+  const ADGATE_DURATION = 16;         // ✅ Gate iklan "Tonton Iklan Dulu" = 16 detik
   const WATCH_VIDEO_DURATION = 30;    // ✅ Jeda sebelum gate muncul lagi = 30 detik
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
@@ -443,17 +428,12 @@
     if (wrapper) wrapper.classList.remove('player-locked');
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
     
-    // Putar video
     proceedPlay();
-
-    // ✅ Mulai timer 30 detik untuk memunculkan iklan lagi
     startWatchTimer();
   };
 
   function startWatchTimer() {
     if (watchVideoTimer) clearTimeout(watchVideoTimer);
-    
-    // ✅ Setelah 30 detik menonton video, munculkan iklan lagi
     watchVideoTimer = setTimeout(() => {
       if (currentVideo) {
         showAdGate();
@@ -536,7 +516,7 @@
         const found = allVideos.find(v => v.id === currentId);
         if (found) {
           showPlayerView();
-          loadPopunderOnce(); // ✅ Anti-spam: hanya sekali per sesi tab + cooldown 25 detik
+          loadPopunderOnce();
           startWatch(found);
         } else {
           showListView();
@@ -597,7 +577,6 @@
   function startWatch(video) {
     currentVideo = video;
     document.title = (video.title || 'Video') + ' - VideoStream';
-    // Tampilkan ad gate dulu sebelum memutar
     showAdGate();
   }
 
@@ -653,17 +632,11 @@
     }[m]));
   }
 
-  // ==========================================
-  // CLEANUP TIMER SAAT HALAMAN DITUTUP
-  // ==========================================
   window.addEventListener('beforeunload', () => {
     if (adgateTimer) clearInterval(adgateTimer);
     if (watchVideoTimer) clearTimeout(watchVideoTimer);
   });
 
-  // ==========================================
-  // INIT
-  // ==========================================
   document.addEventListener('DOMContentLoaded', () => {
     loadVideos();
   });
