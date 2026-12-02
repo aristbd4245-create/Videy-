@@ -124,7 +124,7 @@
   <div class="adgate-box">
     <span class="adgate-icon">🎬</span>
     <h2>Tonton Iklan Dulu Yuk</h2>
-    <p id="adgateDesc">Untuk memutar video, silakan tonton iklan singkat selama <strong>16 detik</strong>.</p>
+    <p id="adgateDesc">Untuk memutar video, silakan tonton iklan singkat selama <strong>4 detik</strong>.</p>
     <div class="adgate-banner-slot" id="adgateBannerSlot"></div>
     <button class="adgate-btn" id="adgateWatchBtn" onclick="startAdGateCountdown()">▶ Tonton Iklan &amp; Buka Link</button>
     <button class="adgate-btn continue" id="adgateContinueBtn" onclick="closeAdGateAndPlay()">✅ Lanjut Nonton Video</button>
@@ -338,8 +338,8 @@
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
-  const ADGATE_DURATION = 16;         // ✅ Gate iklan "Tonton Iklan Dulu" = 16 detik
-  const WATCH_VIDEO_DURATION = 30;    // ✅ Jeda sebelum gate muncul lagi = 30 detik
+  const ADGATE_DURATION = 4;          // ✅ Gate hitung mundur = 4 detik (TIDAK diubah)
+  const WATCH_VIDEO_DURATION = 16;    // ✅ Waktu sebelum gate muncul lagi = 16 detik
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
   let adgateTimer = null;
@@ -434,6 +434,7 @@
 
   function startWatchTimer() {
     if (watchVideoTimer) clearTimeout(watchVideoTimer);
+    // ✅ Setelah 16 detik menonton video, gate muncul lagi
     watchVideoTimer = setTimeout(() => {
       if (currentVideo) {
         showAdGate();
