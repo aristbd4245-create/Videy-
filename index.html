@@ -208,10 +208,11 @@
   // ==========================================
   // POPUNDER ANTI-SPAM (TANPA localStorage)
   // ==========================================
-  // ✅ DIPERBAIKI:
-  // - Hapus POPUNDER_EVER_KEY (tidak blokir permanen)
-  // - Hapus popunderScheduled (tidak blokir permanen)
-  // - Hanya andalkan cooldown 25 detik via sessionStorage
+  // ✅ DIPERBAIKI TOTAL:
+  // - Popunder dipanggil SEKALI di DOMContentLoaded (bukan di loadVideos)
+  // - Tidak dicoba dimuat ulang di setiap ganti video
+  // - Cooldown 25 detik via sessionStorage
+  // - Tidak ada flag EVER_KEY yang memblokir permanen
   // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
   const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';
@@ -519,7 +520,7 @@
         const found = allVideos.find(v => v.id === currentId);
         if (found) {
           showPlayerView();
-          loadPopunderOnce();
+          // ✅ loadPopunderOnce() DIHAPUS dari sini
           startWatch(found);
         } else {
           showListView();
@@ -642,6 +643,9 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     loadVideos();
+    // ✅ Popunder dipanggil SEKALI di sini (bukan di loadVideos)
+    // Jadi tidak dicoba dimuat ulang setiap kali ganti video
+    loadPopunderOnce();
   });
 </script>
 </body>
