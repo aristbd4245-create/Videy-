@@ -336,16 +336,16 @@
   });
 
   // ==========================================
-  // ADSTERRA + IKLAN GATE (5 Detik & 6 Detik Menonton)
+  // ADSTERRA + IKLAN GATE (5 Detik & 10 Detik Menonton)
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
   const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
   const ADGATE_DURATION = 5;          // Durasi tonton iklan (5 detik)
-  const WATCH_VIDEO_DURATION = 6;     // Durasi menonton video sebelum iklan muncul lagi (6 detik)
+  const WATCH_VIDEO_DURATION = 10;    // Durasi menonton video sebelum iklan muncul lagi (10 detik)
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
   let adgateTimer = null;
-  let watchVideoTimer = null; // Timer untuk hitung mundur 6 detik menonton video
+  let watchVideoTimer = null; // Timer untuk hitung mundur 10 detik menonton video
   let adgateClicked = false;
 
   function injectAdsterraBanner(containerId) {
@@ -434,14 +434,14 @@
     // Putar video
     proceedPlay();
 
-    // Mulai timer 6 detik untuk memunculkan iklan lagi
+    // Mulai timer 10 detik untuk memunculkan iklan lagi
     startWatchTimer();
   };
 
   function startWatchTimer() {
     if (watchVideoTimer) clearInterval(watchVideoTimer);
     
-    // Setelah 6 detik menonton video, munculkan iklan lagi
+    // Setelah 10 detik menonton video, munculkan iklan lagi
     watchVideoTimer = setTimeout(() => {
       if (currentVideo) {
         showAdGate();
@@ -586,7 +586,7 @@
     if (window.history && window.history.replaceState) {
       window.history.replaceState({}, '', location.origin + location.pathname);
     }
-    // Hentikan timer 6 detik jika ada
+    // Hentikan timer 10 detik jika ada
     if (watchVideoTimer) { clearInterval(watchVideoTimer); watchVideoTimer = null; }
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
     
