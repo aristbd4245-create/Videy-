@@ -209,27 +209,27 @@
   // POPUNDER ANTI-SPAM (TANPA localStorage)
   // ==========================================
   // Strategi:
-  // 1. Hanya dimuat SEKALI per sesi tab (sessionStorage flag).
-  // 2. Ada COOLDOWN berbasis waktu (25 detik) — disimpan di sessionStorage.
+  // 1. Hanya dimuat SEKALI per sesi tab (flag `popunder_ever_shown`).
+  // 2. Cooldown 25 DETIK per sesi tab (bukan 10 menit).
   // 3. Hanya dimuat saat user BUKA VIDEO (bukan saat load daftar).
   // 4. Tidak dimuat ulang saat ganti video di tab yang sama.
-  // 5. Delay 1.5 detik agar tidak "nabrak" saat user baru klik play.
+  // 5. Delay 3 detik agar tidak "nabrak" saat user baru klik play.
   // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
-  const POPUNDER_FLAG_KEY = 'popunder_loaded_session';     // flag "sudah pernah dimuat di sesi ini"
-  const POPUNDER_COOLDOWN_KEY = 'popunder_last_ts';        // timestamp terakhir dimuat
-  const POPUNDER_COOLDOWN_MS = 25 * 1000;                  // ✅ 25 detik cooldown per sesi tab
-  const POPUNDER_START_DELAY_MS = 1500;                    // delay 1.5 detik sebelum load
+  const POPUNDER_EVER_KEY = 'popunder_ever_shown';         // flag "pernah dimuat di sesi tab ini"
+  const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';         // timestamp terakhir dimuat
+  const POPUNDER_COOLDOWN_MS = 25 * 1000;                  // ✅ 25 DETIK cooldown per sesi tab
+  const POPUNDER_START_DELAY_MS = 3000;                    // ✅ delay 3 detik (lebih halus)
 
   let popunderScheduled = false;
 
   function canLoadPopunder() {
     try {
-      // Jika sudah pernah dimuat di sesi tab ini → skip total
-      if (sessionStorage.getItem(POPUNDER_FLAG_KEY) === '1') return false;
+      // Jika sudah pernah dimuat di sesi tab ini → skip total (paling ketat)
+      if (sessionStorage.getItem(POPUNDER_EVER_KEY) === '1') return false;
 
-      // Cek cooldown berbasis waktu (dalam sesi tab yang sama)
-      const last = parseInt(sessionStorage.getItem(POPUNDER_COOLDOWN_KEY) || '0', 10);
+      // Cek cooldown berbasis waktu (25 detik)
+      const last = parseInt(sessionStorage.getItem(POPUNDER_LAST_TS_KEY) || '0', 10);
       if (last && (Date.now() - last) < POPUNDER_COOLDOWN_MS) return false;
 
       return true;
@@ -244,11 +244,11 @@
 
     popunderScheduled = true;
 
-    // Delay kecil supaya tidak "nabrak" saat user baru klik play
+    // Delay 3 detik supaya tidak "nabrak" saat user baru klik play
     setTimeout(() => {
       try {
-        sessionStorage.setItem(POPUNDER_FLAG_KEY, '1');
-        sessionStorage.setItem(POPUNDER_COOLDOWN_KEY, String(Date.now()));
+        sessionStorage.setItem(POPUNDER_EVER_KEY, '1');
+        sessionStorage.setItem(POPUNDER_LAST_TS_KEY, String(Date.now()));
 
         const s = document.createElement('script');
         s.setAttribute('data-cfasync', 'false');
