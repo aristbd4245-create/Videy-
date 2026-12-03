@@ -210,8 +210,8 @@
   // ==========================================
   const POPUNDER_SRC = 'https://benchform.org/1/9e72240f75b407d58c240d814380fcc7';
   const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';
-  const POPUNDER_COOLDOWN_MS = 25 * 1000;   // 25 detik cooldown
-  const POPUNDER_START_DELAY_MS = 3000;     // delay 3 detik
+  const POPUNDER_COOLDOWN_MS = 25 * 1000;
+  const POPUNDER_START_DELAY_MS = 3000;
 
   function canLoadPopunder() {
     try {
@@ -332,11 +332,11 @@
   // ADSTERRA + IKLAN GATE
   // ==========================================
   const ADSTERRA_KEY = '2bc85909669de26b545e3502cadf231e';
-  const ADSTERRA_SCRIPT_URL = 'https://biomanos.org/22/2bc85909669de26b545e3502cadf231e';
+  // ✅ URL SCRIPT BARU: carwheelcn.com (sebelumnya biomanos.org)
+  const ADSTERRA_SCRIPT_URL = 'https://carwheelcn.com/22/2bc85909669de26b545e3502cadf231e';
   const ADGATE_DURATION = 5;          // ✅ Gate hitung mundur = 5 detik
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
 
-  // ✅ Kunci sessionStorage untuk menandai video yang sudah pernah ditonton gate-nya
   const ADGATE_SEEN_PREFIX = 'adgate_seen_';
 
   let adgateTimer = null;
@@ -358,14 +358,19 @@
     doc.open();
     doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0;display:flex;justify-content:center;align-items:center;}</style></head><body>
       <script>
-        atOptions = { 'key' : '${ADSTERRA_KEY}', 'format' : 'iframe', 'height' : 250, 'width' : 300, 'params' : {} };
+        atOptions = {
+          'key' : '${ADSTERRA_KEY}',
+          'format' : 'iframe',
+          'height' : 250,
+          'width' : 300,
+          'params' : {}
+        };
       <\/script>
       <script data-cfasync="false" src="${ADSTERRA_SCRIPT_URL}"><\/script>
     </body></html>`);
     doc.close();
   }
 
-  // ✅ Cek apakah gate untuk video ini sudah pernah ditonton di sesi tab ini
   function hasSeenAdGate(videoId) {
     try {
       return sessionStorage.getItem(ADGATE_SEEN_PREFIX + videoId) === '1';
@@ -374,7 +379,6 @@
     }
   }
 
-  // ✅ Tandai bahwa gate untuk video ini sudah ditonton
   function markAdGateSeen(videoId) {
     try {
       sessionStorage.setItem(ADGATE_SEEN_PREFIX + videoId, '1');
@@ -439,12 +443,10 @@
     if (wrapper) wrapper.classList.remove('player-locked');
     if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
 
-    // ✅ Tandai video ini sudah pernah ditonton gate-nya
     if (currentVideo && currentVideo.id) {
       markAdGateSeen(currentVideo.id);
     }
 
-    // ✅ Putar video (TIDAK ada timer untuk memunculkan gate lagi)
     proceedPlay();
   };
 
@@ -585,12 +587,9 @@
     currentVideo = video;
     document.title = (video.title || 'Video') + ' - VideoStream';
 
-    // ✅ Cek apakah gate untuk video ini sudah pernah ditonton di sesi tab ini
     if (hasSeenAdGate(video.id)) {
-      // Sudah pernah ditonton → langsung putar video tanpa gate
       proceedPlay();
     } else {
-      // Belum pernah → tampilkan gate
       showAdGate();
     }
   }
