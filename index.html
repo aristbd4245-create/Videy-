@@ -68,20 +68,32 @@
   .adblock-overlay button:disabled { background: #ccc; cursor: not-allowed; }
   .adblock-overlay .adblock-status { font-size: 0.75rem; margin-top: 8px; color: #888; }
 
+  /* GAYA UNTUK ADGATE 3 KLIK */
   .adgate-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 999998; display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); overflow-y: auto; }
   .adgate-overlay.hidden { display: none !important; }
   .adgate-box { background: #ffffff; border-radius: 16px; max-width: 420px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); margin: auto; animation: adgatePop 0.3s ease; }
   @keyframes adgatePop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .adgate-box .adgate-icon { font-size: 2.6rem; display: block; margin-bottom: 8px; }
   .adgate-box h2 { font-size: 1.15rem; color: #111; margin-bottom: 8px; font-weight: 700; }
-  .adgate-box p { font-size: 0.85rem; color: #555; line-height: 1.55; margin-bottom: 16px; }
-  .adgate-box .adgate-banner-slot { display: flex; justify-content: center; margin: 0 0 16px 0; min-height: 250px; }
+  
+  /* TUTORIAL BOX */
+  .tutorial-box { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 10px; padding: 12px; text-align: left; font-size: 0.75rem; color: #444; line-height: 1.5; margin-bottom: 16px; }
+  .tutorial-box b { color: #111; }
+  .tutorial-box span { color: #ff4757; font-weight: bold; }
+
+  /* INDIKATOR 3 KLIK */
+  .click-indicators { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
+  .indicator { width: 40px; height: 8px; border-radius: 4px; background: #e0e0e0; transition: background 0.3s; }
+  .indicator.active { background: #4caf50; }
+
   .adgate-btn { background: #ff4757; color: #fff; border: none; padding: 13px 24px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; width: 100%; transition: background 0.2s; }
   .adgate-btn:hover { background: #e03e4e; }
   .adgate-btn:disabled { background: #ccc; color: #666; cursor: not-allowed; }
+  
   .adgate-btn.continue { background: #4caf50; margin-top: 10px; display: none; }
   .adgate-btn.continue:hover { background: #43a047; }
   .adgate-btn.continue.show { display: block; }
+  
   .adgate-countdown { font-size: 0.8rem; color: #888; margin-top: 10px; min-height: 20px; }
 
   .player-locked { position: relative; pointer-events: none; }
@@ -120,15 +132,31 @@
   </div>
 </div>
 
+<!-- POP-UP ADGATE BARU -->
 <div class="adgate-overlay hidden" id="adgateOverlay">
   <div class="adgate-box">
     <span class="adgate-icon">🎬</span>
-    <h2>Tonton Iklan Dulu Yuk</h2>
-    <p id="adgateDesc">Untuk memutar video, silakan tonton iklan singkat selama <strong>5 detik</strong>.</p>
-    <!-- Banner slot dihapus dari tampilan agar tidak ada ruang kosong -->
-    <button class="adgate-btn" id="adgateWatchBtn" onclick="startAdGateCountdown()">▶ Tonton Iklan &amp; Buka Link</button>
+    <h2>Buka 3 Iklan Dulu Yuk</h2>
+    
+    <!-- KOTAK TUTORIAL SIMPEL -->
+    <div class="tutorial-box">
+      <b>TUTORIAL CARA NONTON:</b><br>
+      1. Wajib pakai <b>Google Chrome</b>.<br>
+      2. Klik tombol di bawah, nanti akan terbuka tab iklan baru.<br>
+      3. <span>Tekan tombol "Back" (Kembali) di HP</span> untuk balik ke web ini.<br>
+      4. Lakukan sampai 3 iklan selesai (indikator hijau semua).<br>
+      5. Setelah itu video bisa diputar. Langsung <b>Fullscreen</b> biar bebas dari iklan.
+    </div>
+
+    <!-- INDIKATOR HIJAU -->
+    <div class="click-indicators">
+      <div class="indicator" id="ind1"></div>
+      <div class="indicator" id="ind2"></div>
+      <div class="indicator" id="ind3"></div>
+    </div>
+
+    <button class="adgate-btn" id="adgateWatchBtn" onclick="openAdLink()">▶ Buka Iklan (0/3)</button>
     <button class="adgate-btn continue" id="adgateContinueBtn" onclick="closeAdGateAndPlay()">✅ Lanjut Nonton Video</button>
-    <div class="adgate-countdown" id="adgateCountdown"></div>
   </div>
 </div>
 
@@ -329,18 +357,12 @@
   });
 
   // ==========================================
-  // ADSTERRA + IKLAN GATE
+  // ADSTERRA + IKLAN GATE (SISTEM 3 KLIK)
   // ==========================================
-  // ✅ URL Script Adsterra 300x250 sudah DIHAPUS
-  const ADGATE_DURATION = 5;
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
-
   const ADGATE_SEEN_PREFIX = 'adgate_seen_';
 
-  let adgateTimer = null;
-  let adgateClicked = false;
-
-  // ✅ Fungsi injectAdsterraBanner sudah DIHAPUS
+  let adGateClickCount = 0; // Menyimpan jumlah klik iklan
 
   function hasSeenAdGate(videoId) {
     try {
@@ -360,49 +382,54 @@
     const overlay = document.getElementById('adgateOverlay');
     const watchBtn = document.getElementById('adgateWatchBtn');
     const contBtn = document.getElementById('adgateContinueBtn');
-    const countdownEl = document.getElementById('adgateCountdown');
-    const descEl = document.getElementById('adgateDesc');
     if (!overlay) return;
 
-    if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
-
-    adgateClicked = false;
+    // Reset state setiap kali gate dibuka
+    adGateClickCount = 0;
     overlay.classList.remove('hidden');
-
-    if (watchBtn) { watchBtn.style.display = 'block'; watchBtn.disabled = false; watchBtn.textContent = '▶ Tonton Iklan & Buka Link'; }
+    
+    if (watchBtn) { 
+      watchBtn.style.display = 'block'; 
+      watchBtn.disabled = false; 
+      watchBtn.textContent = '▶ Buka Iklan (0/3)'; 
+    }
     if (contBtn) contBtn.classList.remove('show');
-    if (countdownEl) countdownEl.textContent = '';
-    if (descEl) descEl.innerHTML = `Untuk memutar video, silakan tonton iklan singkat selama <strong>${ADGATE_DURATION} detik</strong>.`;
-
-    // ✅ Pemanggilan injectAdsterraBanner di sini sudah DIHAPUS
+    
+    // Reset indikator warna
+    document.getElementById('ind1').classList.remove('active');
+    document.getElementById('ind2').classList.remove('active');
+    document.getElementById('ind3').classList.remove('active');
 
     const wrapper = document.getElementById('playerWrapper');
     if (wrapper) wrapper.classList.add('player-locked');
   }
 
-  window.startAdGateCountdown = function () {
-    if (adgateClicked) return;
-    adgateClicked = true;
+  // Fungsi yang dipanggil saat tombol iklan diklik
+  window.openAdLink = function () {
+    if (adGateClickCount >= 3) return; // Jika sudah 3x, jangan buka lagi
+
+    adGateClickCount++;
     const watchBtn = document.getElementById('adgateWatchBtn');
-    const countdownEl = document.getElementById('adgateCountdown');
     const contBtn = document.getElementById('adgateContinueBtn');
-    if (watchBtn) { watchBtn.disabled = true; watchBtn.textContent = '⏳ Tunggu...'; }
+
+    // Buka link iklan di tab baru
     try { window.open(ADGATE_AD_URL, '_blank', 'noopener'); } catch (e) {}
 
-    let remaining = ADGATE_DURATION;
-    if (countdownEl) { countdownEl.style.color = '#ffb347'; countdownEl.textContent = `Iklan sedang berjalan... ${remaining} detik`; }
+    // Nyalakan indikator hijau sesuai jumlah klik
+    if (adGateClickCount === 1) document.getElementById('ind1').classList.add('active');
+    if (adGateClickCount === 2) document.getElementById('ind2').classList.add('active');
+    if (adGateClickCount === 3) document.getElementById('ind3').classList.add('active');
 
-    if (adgateTimer) clearInterval(adgateTimer);
-    adgateTimer = setInterval(() => {
-      remaining--;
-      if (remaining > 0) {
-        if (countdownEl) countdownEl.textContent = `Iklan sedang berjalan... ${remaining} detik`;
-      } else {
-        clearInterval(adgateTimer); adgateTimer = null;
-        if (countdownEl) { countdownEl.style.color = '#4caf50'; countdownEl.textContent = '✅ Iklan selesai. Klik tombol hijau di bawah.'; }
-        if (contBtn) contBtn.classList.add('show');
-      }
-    }, 1000);
+    // Update teks tombol
+    if (watchBtn) {
+      watchBtn.textContent = `▶ Buka Iklan (${adGateClickCount}/3)`;
+    }
+
+    // Jika sudah 3 klik, tampilkan tombol lanjut (hijau) dan sembunyikan tombol merah
+    if (adGateClickCount >= 3) {
+      if (watchBtn) watchBtn.style.display = 'none';
+      if (contBtn) contBtn.classList.add('show');
+    }
   };
 
   window.closeAdGateAndPlay = function () {
@@ -410,7 +437,6 @@
     if (overlay) overlay.classList.add('hidden');
     const wrapper = document.getElementById('playerWrapper');
     if (wrapper) wrapper.classList.remove('player-locked');
-    if (adgateTimer) { clearInterval(adgateTimer); adgateTimer = null; }
 
     if (currentVideo && currentVideo.id) {
       markAdGateSeen(currentVideo.id);
@@ -614,10 +640,6 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
     }[m]));
   }
-
-  window.addEventListener('beforeunload', () => {
-    if (adgateTimer) clearInterval(adgateTimer);
-  });
 
   document.addEventListener('DOMContentLoaded', () => {
     loadVideos();
