@@ -79,6 +79,16 @@
   .stat-card { background: #fafafa; border: 1px solid #eee; border-radius: 10px; padding: 16px; }
   .stat-card .label { color: #888; font-size: 0.8rem; margin-bottom: 6px; }
   .stat-card .value { font-size: 1.8rem; font-weight: 700; color: #ff4757; }
+  
+  /* ADSTERRA STATS */
+  .adsterra-box { background: #fff4e6; border: 1px solid #ffd8a8; border-radius: 10px; padding: 16px; margin-bottom: 24px; }
+  .adsterra-box h3 { font-size: 1rem; margin-bottom: 12px; color: #d9480f; display: flex; justify-content: space-between; align-items: center; }
+  .adsterra-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .adsterra-card { background: #fff; border: 1px solid #ffe3c4; padding: 12px; border-radius: 8px; text-align: center; }
+  .adsterra-card .a-label { font-size: 0.75rem; color: #888; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .adsterra-card .a-value { font-size: 1.3rem; font-weight: 700; color: #d9480f; }
+  .adsterra-card .a-revenue { color: #2d7a3e; }
+
   .stat-table { width: 100%; border-collapse: collapse; background: #fafafa; border: 1px solid #eee; border-radius: 10px; overflow: hidden; }
   .stat-table th, .stat-table td { padding: 10px 12px; text-align: left; font-size: 0.85rem; border-bottom: 1px solid #eee; color: #111; }
   .stat-table th { background: #f0f0f0; color: #555; font-weight: 600; }
@@ -162,6 +172,35 @@
       <a href="links.html" target="_blank">📋 Halaman Link Video</a>
     </div>
 
+    <!-- ========================================== -->
+    <!-- FITUR BARU: STATISTIK ADSTERRA             -->
+    <!-- ========================================== -->
+    <div class="adsterra-box" id="adsterraBox">
+      <h3>
+        💰 Pendapatan Adsterra (Hari Ini)
+        <button onclick="fetchAdsterraStats()" style="background:#d9480f; padding:6px 12px; font-size:0.75rem; border-radius:6px;" id="adsterraRefreshBtn">🔄 Refresh</button>
+      </h3>
+      <div class="adsterra-grid">
+        <div class="adsterra-card">
+          <div class="a-label">Impresi</div>
+          <div class="a-value" id="ad_impressions">-</div>
+        </div>
+        <div class="adsterra-card">
+          <div class="a-label">Klik</div>
+          <div class="a-value" id="ad_clicks">-</div>
+        </div>
+        <div class="adsterra-card">
+          <div class="a-label">CPM</div>
+          <div class="a-value" id="ad_cpm">-</div>
+        </div>
+        <div class="adsterra-card">
+          <div class="a-label">Pendapatan</div>
+          <div class="a-value a-revenue" id="ad_revenue">-</div>
+        </div>
+      </div>
+      <div class="hint" id="adsterraStatus" style="margin-top: 10px; color: #d9480f;"></div>
+    </div>
+
     <div class="links-preview-panel">
       <h3>🔗 Preview Link di Halaman <code>links.html</code> (Berdasarkan Batch)</h3>
       <p class="sub-hint">
@@ -170,7 +209,6 @@
       </p>
       <div class="links-preview-actions">
         <button class="copy-links-page-btn" id="copyLinksPageBtn" onclick="copyLinksPageUrl()">📋 Salin Link Halaman Links</button>
-        <!-- FITUR BARU: TOMBOL COPY BATCH TERBARU -->
         <button class="copy-all-videos-btn" style="background: #ff9800;" id="copyLatestBatchBtn" onclick="copyLatestBatchLinks()">🔥 Salin Semua Link Upload Terbaru</button>
         <a href="links.html" target="_blank" style="align-self:center; font-size:0.82rem; color:#1a73e8;">Buka links.html →</a>
       </div>
@@ -193,7 +231,7 @@
       <span id="migrateStatus" style="margin-left: 10px; font-size: 0.85rem; color: #4caf50;"></span>
     </div>
 
-    <h2 style="font-size:1.1rem; margin-bottom:12px;"><span class="live-badge"></span>Statistik Realtime</h2>
+    <h2 style="font-size:1.1rem; margin-bottom:12px;"><span class="live-badge"></span>Statistik Website</h2>
     <div class="stats-grid">
       <div class="stat-card"><div class="label">Total Video</div><div class="value" id="totalVideos">0</div></div>
       <div class="stat-card"><div class="label">Total Views</div><div class="value" id="totalViews">0</div></div>
@@ -393,6 +431,69 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
   let unsubList = null;
   window._latestVideos = []; // Variabel global untuk menyimpan data video
 
+  // ==========================================
+  // FITUR ADSTERRA STATS
+  // ==========================================
+  const ADSTERRA_API_TOKEN = '33513691a9d12594f632664a1703603c';
+
+  window.fetchAdsterraStats = async function() {
+    const btn = document.getElementById('adsterraRefreshBtn');
+    const statusEl = document.getElementById('adsterraStatus');
+    btn.disabled = true;
+    btn.textContent = '⏳ Memuat...';
+    statusEl.textContent = 'Menghubungi server Adsterra...';
+
+    // Ambil tanggal hari ini (Format: YYYY-MM-DD)
+    const today = new Date();
+    const startDate = today.toISOString().split('T')[0];
+    const finishDate = startDate;
+
+    // Menggunakan CORS Proxy agar bisa diakses dari browser (Client-side)
+    const targetUrl = `https://api3.adsterratools.com/publisher/stats.json?start_date=${startDate}&finish_date=${finishDate}&group_by=date`;
+    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+
+    try {
+      const response = await fetch(proxyUrl, {
+        method: 'GET',
+        headers: {
+          'X-API-Key': ADSTERRA_API_TOKEN,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) throw new Error('Gagal terhubung ke API Adsterra.');
+
+      const data = await response.json();
+      
+      // Cek apakah ada data
+      if (data && data.items && data.items.length > 0) {
+        const stats = data.items[0];
+        document.getElementById('ad_impressions').textContent = (stats.impressions || 0).toLocaleString('id-ID');
+        document.getElementById('ad_clicks').textContent = (stats.clicks || 0).toLocaleString('id-ID');
+        document.getElementById('ad_cpm').textContent = '$' + (stats.cpm || 0).toFixed(3);
+        document.getElementById('ad_revenue').textContent = '$' + (stats.revenue || 0).toFixed(2);
+        statusEl.textContent = `Data berhasil dimuat (${startDate})`;
+        statusEl.style.color = '#2d7a3e';
+      } else {
+        // Jika belum ada pendapatan hari ini
+        document.getElementById('ad_impressions').textContent = '0';
+        document.getElementById('ad_clicks').textContent = '0';
+        document.getElementById('ad_cpm').textContent = '$0.000';
+        document.getElementById('ad_revenue').textContent = '$0.00';
+        statusEl.textContent = 'Belum ada data pendapatan untuk hari ini.';
+        statusEl.style.color = '#d9480f';
+      }
+
+    } catch (error) {
+      console.error('Adsterra Error:', error);
+      statusEl.textContent = '❌ Gagal memuat data. Pastikan Token API valid atau coba lagi nanti.';
+      statusEl.style.color = '#ff4757';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔄 Refresh';
+    }
+  };
+
   // ✅ HELPER: createdAt unik & monotonik
   let _lastCreatedAt = 0;
   function nextCreatedAt() {
@@ -522,7 +623,6 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
     }
   };
 
-  // ✅ FITUR BARU: Copy Semua Link dari Batch Upload Terbaru
   window.copyLatestBatchLinks = async function () {
     const btn = document.getElementById('copyLatestBatchBtn');
     const base = location.origin + location.pathname.replace(/admin\.html?$/i, '');
@@ -534,7 +634,6 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
 
     const sorted = sortVideosDeterministic(window._latestVideos);
     
-    // Kelompokkan berdasarkan menit upload
     const batches = {};
     sorted.forEach(v => {
       const bId = Math.floor((v.createdAt || 0) / 60000).toString();
@@ -556,7 +655,6 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
       return;
     }
 
-    // Kumpulkan semua link video
     const links = latestVideos.map(v => base + '?id=' + v.id).join('\n');
 
     try {
@@ -586,7 +684,6 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
     }
   };
 
-  // ✅ FIXED: renderLinksPreview dikelompokkan per Batch
   function renderLinksPreview(videos) {
     const container = document.getElementById('linksPreviewList');
     if (!container) return;
@@ -610,7 +707,6 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
     const base = location.origin + location.pathname.replace(/admin\.html?$/i, '');
     let html = '';
 
-    // Tampilkan 3 batch terakhir
     batchKeys.slice(0, 3).forEach((batchId) => {
       const batchVideos = batches[batchId];
       const batchTime = new Date(batchVideos[0].createdAt).toLocaleString('id-ID');
@@ -763,7 +859,10 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
     document.getElementById('loginBox').classList.toggle('hidden', !!user);
     document.getElementById('adminPanel').classList.toggle('hidden', !user);
     document.getElementById('logoutBtn').classList.toggle('hidden', !user);
-    if (user) startRealtime();
+    if (user) {
+      startRealtime();
+      fetchAdsterraStats(); // Tarik data Adsterra saat login
+    }
     else if (unsubList) { unsubList(); unsubList = null; }
   });
 
@@ -774,7 +873,7 @@ Video PlayMogo | https://playmogo.com/e/qpn9srbhzp0w'></textarea>
       const videos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const sorted = sortVideosDeterministic(videos);
       
-      window._latestVideos = sorted; // Simpan ke global
+      window._latestVideos = sorted;
 
       renderAdminLists(sorted);
       renderStats(sorted);
