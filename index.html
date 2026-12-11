@@ -68,7 +68,7 @@
   .adblock-overlay button:disabled { background: #ccc; cursor: not-allowed; }
   .adblock-overlay .adblock-status { font-size: 0.75rem; margin-top: 8px; color: #888; }
 
-  /* GAYA UNTUK ADGATE 2 KLIK */
+  /* GAYA UNTUK ADGATE 3 KLIK */
   .adgate-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 999998; display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); overflow-y: auto; }
   .adgate-overlay.hidden { display: none !important; }
   .adgate-box { background: #ffffff; border-radius: 16px; max-width: 420px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); margin: auto; animation: adgatePop 0.3s ease; }
@@ -82,9 +82,9 @@
   .tutorial-box span { color: #ff4757; font-weight: bold; }
   .tutorial-header { color: #111; margin-bottom: 6px; display: block; font-style: italic; font-weight: 600; }
 
-  /* INDIKATOR 2 KLIK */
+  /* INDIKATOR 3 KLIK */
   .click-indicators { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
-  .indicator { width: 50px; height: 8px; border-radius: 4px; background: #e0e0e0; transition: background 0.3s; }
+  .indicator { width: 40px; height: 8px; border-radius: 4px; background: #e0e0e0; transition: background 0.3s; }
   .indicator.active { background: #4caf50; }
 
   .adgate-btn { background: #ff4757; color: #fff; border: none; padding: 13px 24px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; width: 100%; transition: background 0.2s; }
@@ -133,7 +133,7 @@
   </div>
 </div>
 
-<!-- POP-UP ADGATE BARU (2 KLIK) -->
+<!-- POP-UP ADGATE BARU (3 KLIK) -->
 <div class="adgate-overlay hidden" id="adgateOverlay">
   <div class="adgate-box">
     <span class="adgate-icon">🎬</span>
@@ -146,17 +146,18 @@
       1. Wajib buka pakai <b>Google Chrome</b> biar lancar.<br>
       2. Klik tombol di bawah, nanti bakal ada tab iklan baru kebuka.<br>
       3. <span>Tekan tombol "Back" (Kembali) di HP</span> buat balik ke sini.<br>
-      4. Ulangin deh sampai 2 iklannya beres (tanda hijau nyala semua).<br>
+      4. Ulangin deh sampai <b>3 iklannya</b> beres (tanda hijau nyala semua).<br>
       5. Baru deh videonya bisa diputer. Langsung <b>Fullscreen</b> aja biar bebas dari iklan!
     </div>
 
-    <!-- INDIKATOR HIJAU (HANYA 2) -->
+    <!-- INDIKATOR HIJAU (SEKARANG ADA 3) -->
     <div class="click-indicators">
       <div class="indicator" id="ind1"></div>
       <div class="indicator" id="ind2"></div>
+      <div class="indicator" id="ind3"></div>
     </div>
 
-    <button class="adgate-btn" id="adgateWatchBtn" onclick="openAdLink()">▶ Gas Buka Iklan (0/2)</button>
+    <button class="adgate-btn" id="adgateWatchBtn" onclick="openAdLink()">▶ Gas Buka Iklan (0/3)</button>
     <button class="adgate-btn continue" id="adgateContinueBtn" onclick="closeAdGateAndPlay()">✅ Mantap, Lanjut Nonton!</button>
   </div>
 </div>
@@ -235,9 +236,9 @@
   }
 
   // ==========================================
-  // POPUNDER (TANPA localStorage)
+  // POPUNDER (LINK BARU)
   // ==========================================
-  const POPUNDER_SRC = 'https://sufae.com/1/9e72240f75b407d58c240d814380fcc7';
+  const POPUNDER_SRC = 'https://brijmohan.org/14/13ae28b1324b27258fcc8615990178e2';
   const POPUNDER_LAST_TS_KEY = 'popunder_last_ts';
   const POPUNDER_COOLDOWN_MS = 25 * 1000;
   const POPUNDER_START_DELAY_MS = 3000;
@@ -358,7 +359,7 @@
   });
 
   // ==========================================
-  // ADSTERRA + IKLAN GATE (SISTEM 2 KLIK)
+  // ADSTERRA + IKLAN GATE (SISTEM 3 KLIK)
   // ==========================================
   const ADGATE_AD_URL = 'https://auctionr.org/4/6ae8f126de1b500bc55ac857d3622413';
   const ADGATE_SEEN_PREFIX = 'adgate_seen_';
@@ -392,13 +393,14 @@
     if (watchBtn) { 
       watchBtn.style.display = 'block'; 
       watchBtn.disabled = false; 
-      watchBtn.textContent = '▶ Gas Buka Iklan (0/2)'; 
+      watchBtn.textContent = '▶ Gas Buka Iklan (0/3)'; 
     }
     if (contBtn) contBtn.classList.remove('show');
     
-    // Reset indikator warna (hanya 2)
+    // Reset indikator warna (sekarang ada 3)
     document.getElementById('ind1').classList.remove('active');
     document.getElementById('ind2').classList.remove('active');
+    document.getElementById('ind3').classList.remove('active');
 
     const wrapper = document.getElementById('playerWrapper');
     if (wrapper) wrapper.classList.add('player-locked');
@@ -406,7 +408,7 @@
 
   // Fungsi yang dipanggil saat tombol iklan diklik
   window.openAdLink = function () {
-    if (adGateClickCount >= 2) return; // Jika sudah 2x, jangan buka lagi
+    if (adGateClickCount >= 3) return; // Jika sudah 3x, jangan buka lagi
 
     adGateClickCount++;
     const watchBtn = document.getElementById('adgateWatchBtn');
@@ -418,14 +420,15 @@
     // Nyalakan indikator hijau sesuai jumlah klik
     if (adGateClickCount === 1) document.getElementById('ind1').classList.add('active');
     if (adGateClickCount === 2) document.getElementById('ind2').classList.add('active');
+    if (adGateClickCount === 3) document.getElementById('ind3').classList.add('active');
 
     // Update teks tombol
     if (watchBtn) {
-      watchBtn.textContent = `▶ Gas Buka Iklan (${adGateClickCount}/2)`;
+      watchBtn.textContent = `▶ Gas Buka Iklan (${adGateClickCount}/3)`;
     }
 
-    // Jika sudah 2 klik, tampilkan tombol lanjut (hijau) dan sembunyikan tombol merah
-    if (adGateClickCount >= 2) {
+    // Jika sudah 3 klik, tampilkan tombol lanjut (hijau) dan sembunyikan tombol merah
+    if (adGateClickCount >= 3) {
       if (watchBtn) watchBtn.style.display = 'none';
       if (contBtn) contBtn.classList.add('show');
     }
